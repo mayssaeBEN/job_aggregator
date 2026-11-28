@@ -1,0 +1,29 @@
+[
+  {
+    "externalId": "example-001",
+    "title": "Backend TypeScript Engineer",
+    "company": {
+      "name": "Example Company",
+      "websiteUrl": "https://example.com"
+    },
+    "location": "Paris",
+    "contractType": "CDI",
+    "salaryMin": 48000,
+    "salaryMax": 62000,
+    "salaryCurrency": "EUR",
+    "salaryPeriod": "YEAR",
+    "remoteMode": "HYBRID",
+    "description": "Conception et maintenance des API TypeScript de la plateforme.",
+    "originalUrl": "https://example.com/jobs/example-001",
+    "source": {
+      "name": "Example Jobs",
+      "baseUrl": "https://example.com"
+    },
+    "publishedAt": "2026-07-15T08:00:00.000Z",
+    "expiresAt": null,
+    "skills": [
+      { "name": "TypeScript", "isRequired": true },
+      { "name": "Node.js", "isRequired": true }
+    ]
+  }
+]

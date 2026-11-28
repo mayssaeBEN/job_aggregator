@@ -1,0 +1,14 @@
+node_modules
+dist
+coverage
+server
+docs
+Maquette
+tmp
+.git
+.github
+.env*
+*.pdf
+*.log
+*.tsbuildinfo
+.DS_Store

@@ -1,0 +1,235 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "mysql"
+}
+
+enum UserRole {
+  USER
+  ADMIN
+}
+
+enum ContractType {
+  CDI
+  CDD
+  FREELANCE
+  INTERNSHIP
+  APPRENTICESHIP
+  TEMPORARY
+  OTHER
+}
+
+enum RemoteMode {
+  ONSITE
+  HYBRID
+  REMOTE
+  UNSPECIFIED
+}
+
+enum SalaryPeriod {
+  YEAR
+  MONTH
+  DAY
+  HOUR
+}
+
+enum JobOfferStatus {
+  ACTIVE
+  EXPIRED
+  ARCHIVED
+}
+
+enum JobOfferLifecycleReason {
+  CREATED_FROM_INGESTION
+  REFRESHED_FROM_SOURCE
+  EXPIRED_BY_DATE
+  ARCHIVED_BY_RETENTION
+  REACTIVATED_BY_SOURCE
+}
+
+enum ApplicationStatus {
+  TO_APPLY
+  APPLIED
+  INTERVIEW
+  ACCEPTED
+  REJECTED
+}
+
+model User {
+  id             String          @id @default(uuid()) @db.Char(36)
+  email          String          @unique @db.VarChar(191)
+  passwordHash   String          @db.VarChar(255)
+  name           String          @db.VarChar(120)
+  location       String?         @db.VarChar(191)
+  role           UserRole        @default(USER)
+  sessionVersion Int             @default(0)
+  createdAt      DateTime        @default(now()) @db.DateTime(3)
+  updatedAt      DateTime        @updatedAt @db.DateTime(3)
+  favorites      Favorite[]
+  applications   Application[]
+  preference     UserPreference?
+  skills         UserSkill[]
+
+  @@index([createdAt])
+}
+
+model Company {
+  id             String     @id @default(uuid()) @db.Char(36)
+  name           String     @db.VarChar(191)
+  normalizedName String     @unique @db.VarChar(191)
+  websiteUrl     String?    @db.VarChar(2048)
+  logoUrl        String?    @db.VarChar(2048)
+  createdAt      DateTime   @default(now()) @db.DateTime(3)
+  updatedAt      DateTime   @updatedAt @db.DateTime(3)
+  offers         JobOffer[]
+
+  @@index([name])
+}
+
+model Source {
+  id           String     @id @default(uuid()) @db.Char(36)
+  name         String     @unique @db.VarChar(120)
+  baseUrl      String     @db.VarChar(2048)
+  lastSyncedAt DateTime?  @db.DateTime(3)
+  createdAt    DateTime   @default(now()) @db.DateTime(3)
+  updatedAt    DateTime   @updatedAt @db.DateTime(3)
+  offers       JobOffer[]
+}
+
+model JobOffer {
+  id                 String          @id @default(uuid()) @db.Char(36)
+  externalId         String?         @db.VarChar(191)
+  title              String          @db.VarChar(255)
+  normalizedTitle    String          @db.VarChar(255)
+  companyId          String          @db.Char(36)
+  company            Company         @relation(fields: [companyId], references: [id], onDelete: Restrict)
+  location           String          @db.VarChar(191)
+  normalizedLocation String          @db.VarChar(191)
+  contractType       ContractType
+  salaryMin          Int?
+  salaryMax          Int?
+  salaryCurrency     String          @default("EUR") @db.Char(3)
+  salaryPeriod       SalaryPeriod    @default(YEAR)
+  remoteMode         RemoteMode      @default(UNSPECIFIED)
+  description        String          @db.LongText
+  originalUrl        String          @db.VarChar(2048)
+  canonicalUrlHash   String          @unique @db.Char(64)
+  deduplicationKey   String          @unique @db.Char(64)
+  sourceId           String          @db.Char(36)
+  source             Source          @relation(fields: [sourceId], references: [id], onDelete: Restrict)
+  publishedAt        DateTime        @db.DateTime(3)
+  expiresAt          DateTime?       @db.DateTime(3)
+  lastSeenAt         DateTime        @default(now()) @db.DateTime(3)
+  status             JobOfferStatus  @default(ACTIVE)
+  createdAt          DateTime        @default(now()) @db.DateTime(3)
+  updatedAt          DateTime        @updatedAt @db.DateTime(3)
+  skills             JobOfferSkill[]
+  favorites          Favorite[]
+  applications       Application[]
+  lifecycleEvents    JobOfferLifecycleEvent[]
+
+  @@unique([sourceId, externalId])
+  @@index([status, publishedAt])
+  @@index([status, expiresAt])
+  @@index([status, lastSeenAt])
+  @@index([companyId, status])
+  @@index([normalizedLocation, contractType, status])
+  @@index([salaryMin, salaryMax])
+  @@index([remoteMode, status])
+  @@index([sourceId, status])
+  @@fulltext([title, description])
+}
+
+model JobOfferLifecycleEvent {
+  id         String                  @id @default(uuid()) @db.Char(36)
+  jobOfferId String                  @db.Char(36)
+  fromStatus JobOfferStatus?
+  toStatus   JobOfferStatus
+  reason     JobOfferLifecycleReason
+  note       String?                 @db.VarChar(255)
+  metadata   Json?
+  occurredAt DateTime                @default(now()) @db.DateTime(3)
+  jobOffer   JobOffer                @relation(fields: [jobOfferId], references: [id], onDelete: Cascade)
+
+  @@index([jobOfferId, occurredAt])
+  @@index([toStatus, occurredAt])
+}
+
+model Skill {
+  id             String          @id @default(uuid()) @db.Char(36)
+  name           String          @db.VarChar(120)
+  normalizedName String          @unique @db.VarChar(120)
+  createdAt      DateTime        @default(now()) @db.DateTime(3)
+  offers         JobOfferSkill[]
+  users          UserSkill[]
+
+  @@index([name])
+}
+
+model JobOfferSkill {
+  jobOfferId String   @db.Char(36)
+  skillId    String   @db.Char(36)
+  isRequired Boolean  @default(false)
+  jobOffer   JobOffer @relation(fields: [jobOfferId], references: [id], onDelete: Cascade)
+  skill      Skill    @relation(fields: [skillId], references: [id], onDelete: Cascade)
+
+  @@id([jobOfferId, skillId])
+  @@index([skillId, jobOfferId])
+}
+
+model UserSkill {
+  userId  String @db.Char(36)
+  skillId String @db.Char(36)
+  user    User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  skill   Skill  @relation(fields: [skillId], references: [id], onDelete: Cascade)
+
+  @@id([userId, skillId])
+  @@index([skillId, userId])
+}
+
+model Favorite {
+  userId     String   @db.Char(36)
+  jobOfferId String   @db.Char(36)
+  createdAt  DateTime @default(now()) @db.DateTime(3)
+  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  jobOffer   JobOffer @relation(fields: [jobOfferId], references: [id], onDelete: Cascade)
+
+  @@id([userId, jobOfferId])
+  @@index([jobOfferId])
+  @@index([userId, createdAt])
+}
+
+model Application {
+  id         String            @id @default(uuid()) @db.Char(36)
+  userId     String            @db.Char(36)
+  jobOfferId String            @db.Char(36)
+  status     ApplicationStatus @default(TO_APPLY)
+  notes      String?           @db.Text
+  appliedAt  DateTime?         @db.DateTime(3)
+  createdAt  DateTime          @default(now()) @db.DateTime(3)
+  updatedAt  DateTime          @updatedAt @db.DateTime(3)
+  user       User              @relation(fields: [userId], references: [id], onDelete: Cascade)
+  jobOffer   JobOffer          @relation(fields: [jobOfferId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, jobOfferId])
+  @@index([userId, status, updatedAt])
+  @@index([jobOfferId])
+}
+
+model UserPreference {
+  id                 String      @id @default(uuid()) @db.Char(36)
+  userId             String      @unique @db.Char(36)
+  preferredLocations Json?
+  contractTypes      Json?
+  salaryMin          Int?
+  remotePreference   RemoteMode?
+  keywords           Json?
+  createdAt          DateTime    @default(now()) @db.DateTime(3)
+  updatedAt          DateTime    @updatedAt @db.DateTime(3)
+  user               User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([salaryMin, remotePreference])
+}

@@ -1,0 +1,11 @@
+node_modules
+dist
+coverage
+*.tsbuildinfo
+npm-debug.log*
+.env
+.env.*
+!.env.example
+*.log
+.DS_Store
+src/generated/prisma
