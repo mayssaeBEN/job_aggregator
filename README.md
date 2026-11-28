@@ -8,6 +8,18 @@ recommandations personnalisées.
 Projet de groupe réalisé à la **Web@cadémie by Epitech** (module W-YEP-200), en
 équipe de cinq.
 
+## Démo en ligne
+
+👉 **[job-aggregator-cf1z.onrender.com](https://job-aggregator-cf1z.onrender.com)**
+
+Compte visiteur : `visiteur@example.com` / `Visiteur-Demo-2026!` (ou créez votre
+propre compte).
+
+Hébergement gratuit : le premier chargement peut prendre jusqu'à une minute, et
+les données sont réinitialisées à chaque redémarrage (offres de démonstration et
+vraies offres Arbeitnow importées au démarrage). Configuration :
+[`render.yaml`](render.yaml) et [`Dockerfile.render`](Dockerfile.render).
+
 ## Fonctionnalités
 
 - Collecte d'offres multi-sources, avec normalisation et dédoublonnage
