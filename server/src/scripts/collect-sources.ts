@@ -22,11 +22,6 @@ if (!Number.isInteger(intervalMs) || intervalMs < 1_000) {
 
 const prisma = createPrismaClient(databaseUrl);
 const pipeline = new MultiSourcePipeline(new PrismaIngestionRepository(prisma));
-const weloveDevsApiKey = process.env.WELOVEDEVS_API_KEY;
-if (!weloveDevsApiKey?.trim()) {
-  throw new Error("WELOVEDEVS_API_KEY is required");
-}
-const weloveDevsAdapter = createWeloveDevsAdapter(weloveDevsApiKey);
 const sourceName = process.argv
   .find((argument) => argument.startsWith("--source="))
   ?.slice("--source=".length)
@@ -39,18 +34,27 @@ const maxPages = maxPagesArgument ? Number.parseInt(maxPagesArgument, 10) : unde
 if (maxPages !== undefined && (!Number.isInteger(maxPages) || maxPages < 1)) {
   throw new Error("--max-pages must be a positive integer");
 }
+const pageLimit = maxPages === undefined ? {} : { maxPages };
+
+// The WeLoveDevs key is only required when WeLoveDevs is part of the run
+// (e.g. `--source=arbeitnow` works without it).
+const includesWeloveDevs = !sourceName || sourceName === "welovedevs";
+const weloveDevsApiKey = process.env.WELOVEDEVS_API_KEY;
+if (includesWeloveDevs && !weloveDevsApiKey?.trim()) {
+  throw new Error("WELOVEDEVS_API_KEY is required");
+}
 
 const sources = [
-  {
-    adapter: weloveDevsAdapter,
-    collectorOptions: {
-      rateLimitMs: 1_000,
-      retries: 0,
-      ...(maxPages === undefined ? {} : { maxPages }),
-    },
-  },
-  { adapter: remotiveAdapter },
-  { adapter: arbeitnowAdapter },
+  ...(includesWeloveDevs
+    ? [
+        {
+          adapter: createWeloveDevsAdapter(weloveDevsApiKey ?? ""),
+          collectorOptions: { rateLimitMs: 1_000, retries: 0, ...pageLimit },
+        },
+      ]
+    : []),
+  { adapter: remotiveAdapter, collectorOptions: pageLimit },
+  { adapter: arbeitnowAdapter, collectorOptions: pageLimit },
 ].filter(({ adapter }) => !sourceName || adapter.name.toLowerCase() === sourceName);
 
 if (sources.length === 0) {

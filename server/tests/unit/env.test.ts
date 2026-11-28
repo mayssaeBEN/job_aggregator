@@ -17,6 +17,14 @@ describe("environment configuration", () => {
     });
   });
 
+  it("accepts a boolean or a hop count for TRUST_PROXY", () => {
+    expect(parseEnv({ ...requiredEnv, TRUST_PROXY: "true" }).TRUST_PROXY).toBe(true);
+    expect(parseEnv({ ...requiredEnv, TRUST_PROXY: "1" }).TRUST_PROXY).toBe(1);
+    expect(() => parseEnv({ ...requiredEnv, TRUST_PROXY: "yes" })).toThrow(
+      "Invalid environment configuration",
+    );
+  });
+
   it("rejects invalid configuration", () => {
     expect(() =>
       parseEnv({ ...requiredEnv, PORT: "70000" }),

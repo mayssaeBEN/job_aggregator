@@ -1,0 +1,18 @@
+# Démo en ligne gratuite sur Render :
+# https://render.com/deploy?repo=https://github.com/mayssaeBEN/job_aggregator
+# Site, API et base MariaDB dans un seul conteneur (Dockerfile.render).
+# Les données sont recréées à chaque démarrage.
+services:
+  - type: web
+    name: job-aggregator
+    runtime: docker
+    plan: free
+    region: frankfurt
+    dockerfilePath: ./Dockerfile.render
+    dockerContext: .
+    healthCheckPath: /api/health
+    envVars:
+      - key: RATE_LIMIT_MAX
+        value: "1000"
+      - key: LOG_LEVEL
+        value: info

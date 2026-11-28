@@ -1,0 +1,16 @@
+**/node_modules
+**/dist
+**/coverage
+server/src/generated
+docs
+Maquette*
+tmp
+.git
+.github
+.env*
+**/.env*
+!**/.env.example
+*.pdf
+*.log
+*.tsbuildinfo
+**/.DS_Store

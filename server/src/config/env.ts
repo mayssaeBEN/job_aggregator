@@ -17,7 +17,11 @@ const envSchema = z.object({
   BODY_LIMIT: z.string().min(1).default("100kb"),
   RATE_LIMIT_WINDOW_MS: z.coerce.number().int().positive().default(900_000),
   RATE_LIMIT_MAX: z.coerce.number().int().positive().default(100),
-  TRUST_PROXY: booleanString,
+  // "true" / "false", or the number of trusted proxy hops (e.g. "1" behind a single load balancer).
+  TRUST_PROXY: z
+    .union([z.enum(["true", "false"]), z.string().regex(/^\d+$/)])
+    .default("false")
+    .transform((value) => (value === "true" ? true : value === "false" ? false : Number(value))),
   DATABASE_URL: z.string().refine(
     (value) => URL.canParse(value) && new URL(value).protocol === "mysql:",
     "DATABASE_URL must be a valid MySQL connection string",
@@ -29,6 +33,8 @@ const envSchema = z.object({
   AUTH_COOKIE_NAME: z.string().regex(/^[A-Za-z0-9_-]+$/).default("jobaggregator_session"),
   COOKIE_SECURE: booleanString,
   COOKIE_SAME_SITE: z.enum(["lax", "strict", "none"]).default("lax"),
+  // Optional: folder of the built frontend, served by the API (single-server demo deployment).
+  FRONTEND_DIST_DIR: z.string().min(1).optional(),
 });
 
 export type AppEnv = z.infer<typeof envSchema>;

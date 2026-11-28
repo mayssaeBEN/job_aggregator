@@ -1,5 +1,6 @@
 import { randomUUID } from "node:crypto";
 import type { IncomingMessage, ServerResponse } from "node:http";
+import path from "node:path";
 
 import cors from "cors";
 import cookieParser from "cookie-parser";
@@ -126,6 +127,21 @@ export function createApp(env: AppEnv, logger: Logger, dependencies: AppDependen
         dependencies.recommendationTimeoutMs,
       ),
     );
+  }
+
+  if (env.FRONTEND_DIST_DIR) {
+    // Single-server deployment: the API also serves the built React app, so the
+    // session cookie stays on the same origin. Unknown non-API GET routes get
+    // index.html for client-side routing.
+    const frontendDir = path.resolve(env.FRONTEND_DIST_DIR);
+    app.use(express.static(frontendDir, { index: false, maxAge: "1h" }));
+    app.use((request, response, next) => {
+      if (request.method !== "GET" || request.path.startsWith("/api/")) {
+        next();
+        return;
+      }
+      response.sendFile(path.join(frontendDir, "index.html"));
+    });
   }
 
   app.use(notFoundHandler);
